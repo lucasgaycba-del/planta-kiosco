@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
@@ -155,14 +157,59 @@ public class MainActivity extends Activity {
             dpm.setLockTaskPackages(admin, new String[]{getPackageName()});
             if (Build.VERSION.SDK_INT >= 28)
                 dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE);   // sin inicio, recientes ni barra
-            IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
-            f.addCategory(Intent.CATEGORY_HOME);
-            f.addCategory(Intent.CATEGORY_DEFAULT);
-            dpm.addPersistentPreferredActivity(admin, f, new ComponentName(this, MainActivity.class));
+            ComponentName otro = otroInicio();
+            if (otro != null) dpm.clearPackagePersistentPreferredActivities(admin, otro.getPackageName());
+            dpm.addPersistentPreferredActivity(admin, filtroInicio(), new ComponentName(this, MainActivity.class));
             dpm.setStatusBarDisabled(admin, true);
             dpm.setKeyguardDisabled(admin, true);
         } catch (Exception ignored) {
         }
+    }
+
+    private IntentFilter filtroInicio() {
+        IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
+        f.addCategory(Intent.CATEGORY_HOME);
+        f.addCategory(Intent.CATEGORY_DEFAULT);
+        return f;
+    }
+
+    /** La pantalla de inicio normal de la tablet (la de Samsung). */
+    private ComponentName otroInicio() {
+        Intent i = new Intent(Intent.ACTION_MAIN);
+        i.addCategory(Intent.CATEGORY_HOME);
+        ComponentName elegido = null;
+        for (ResolveInfo r : getPackageManager().queryIntentActivities(i, PackageManager.MATCH_ALL)) {
+            String p = r.activityInfo.packageName;
+            if (p.equals(getPackageName()) || p.equals("com.android.settings")) continue;
+            ComponentName c = new ComponentName(p, r.activityInfo.name);
+            if (p.equals("com.sec.android.app.launcher")) return c;
+            if (elegido == null) elegido = c;
+        }
+        return elegido;
+    }
+
+    /** Sale del kiosco, cierra Planta y deja la tablet como siempre. Al abrir Planta de nuevo se bloquea sola. */
+    private void cerrarApp() {
+        desbloquear();
+        ComponentName otro = otroInicio();
+        if (otro != null) {
+            if (esDuenio()) {
+                try {
+                    dpm.addPersistentPreferredActivity(admin, filtroInicio(), otro);
+                } catch (Exception ignored) {
+                }
+            }
+            Intent i = new Intent(Intent.ACTION_MAIN);
+            i.addCategory(Intent.CATEGORY_HOME);
+            i.setComponent(otro);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(i);
+            } catch (Exception ignored) {
+            }
+        }
+        desbloqueado = false;
+        finishAndRemoveTask();
     }
 
     private void bloquearTarea() {
@@ -188,7 +235,6 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
         }
-        aviso("Modo kiosco desactivado. Se vuelve a bloquear desde el menú o al reiniciar la tablet.");
     }
 
     private void bloquear() {
@@ -286,18 +332,17 @@ public class MainActivity extends Activity {
         acc.add(() -> pedirUrl(false));
         ops.add("Cambiar el PIN");
         acc.add(this::cambiarPin);
-        if (desbloqueado) {
-            ops.add("Volver a bloquear (modo kiosco)");
-            acc.add(this::bloquear);
-        } else {
-            ops.add("Salir del modo kiosco (mantenimiento)");
-            acc.add(this::desbloquear);
-        }
+        ops.add("Cerrar Planta y usar la tablet normal");
+        acc.add(this::cerrarApp);
         ops.add("Abrir los ajustes de Android");
         acc.add(() -> {
             if (!desbloqueado) desbloquear();
             startActivity(new Intent(Settings.ACTION_SETTINGS));
         });
+        if (desbloqueado) {
+            ops.add("Volver a bloquear (modo kiosco)");
+            acc.add(this::bloquear);
+        }
         if (esDuenio()) {
             ops.add("Quitar el bloqueo total (para desinstalar)");
             acc.add(this::quitarDuenio);
