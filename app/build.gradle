@@ -1,0 +1,34 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "ar.serviplast.kiosco"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "ar.serviplast.kiosco"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // misma firma siempre: así las versiones nuevas se instalan encima sin desinstalar
+    signingConfigs {
+        kiosco {
+            storeFile file("kiosco.jks")
+            storePassword "serviplast"
+            keyAlias "kiosco"
+            keyPassword "serviplast"
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.kiosco }
+        debug { signingConfig signingConfigs.kiosco }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

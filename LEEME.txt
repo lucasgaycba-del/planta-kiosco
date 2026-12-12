@@ -1,0 +1,80 @@
+PLANTA KIOSCO - app para las tablets (Galaxy Tab A11)
+=====================================================
+
+Qué hace
+  - Abre la dirección del sistema Planta a pantalla completa, sin barra de dirección ni barras de Android.
+  - No hay forma de salir: "Atrás" navega dentro del sistema y nunca cierra la app; el botón Inicio vuelve a Planta.
+  - Si la PC está apagada o se corta el wifi muestra "Sin conexión con el sistema" y reintenta sola cada 5 segundos.
+  - Pantalla siempre encendida, siempre apaisada y letra a tamaño normal (no la agranda el ajuste de Android).
+  - MENÚ OCULTO: 5 toques rápidos en la esquina de ARRIBA A LA IZQUIERDA -> pide el PIN (de fábrica: 1234).
+      Recargar · Cambiar la dirección · Cambiar el PIN · Salir del modo kiosco (mantenimiento) ·
+      Abrir los ajustes de Android · Quitar el bloqueo total (para desinstalar)
+    Lo primero que conviene hacer es cambiar el PIN.
+
+
+1) ARMAR EL APK (una sola vez; después se usa el mismo archivo en todas las tablets)
+   Elegí UNA de las dos formas:
+
+   A) GitHub (no hay que instalar nada en la PC)
+      1. Entrá a github.com, creá una cuenta y un repositorio nuevo PRIVADO (ej. "planta-kiosco").
+      2. "Add file" -> "Upload files" y arrastrá TODO el contenido de esta carpeta (incluida la carpeta .github).
+         Si la carpeta .github no sube (Windows a veces la oculta): pestaña "Actions" -> "set up a workflow
+         yourself", pegá el contenido de .github/workflows/apk.yml y guardá.
+      3. Pestaña "Actions": en 3-4 minutos termina "Armar APK" (tilde verde). Entrá y abajo, en "Artifacts",
+         bajá "Planta-Kiosco" (es un .zip con el app-release.apk adentro).
+
+   B) Android Studio (si lo tenés o lo querés instalar)
+      File -> Open -> esta carpeta. Esperá que termine de sincronizar (la primera vez baja cosas).
+      Build -> Build App Bundle(s) / APK(s) -> Build APK(s).
+      El archivo queda en app\build\outputs\apk\debug\app-debug.apk
+
+   El APK siempre sale firmado con la misma clave (app\kiosco.jks), así las versiones nuevas se instalan encima.
+   No pierdas esta carpeta: si se pierde la clave, para actualizar hay que desinstalar primero.
+
+
+2) INSTALAR EN LA TABLET
+   Pasale el APK (cable, Drive, WhatsApp) y abrilo. Android pide permitir "instalar apps desconocidas":
+   permitilo. Si aparece Play Protect: "Más detalles" -> "Instalar de todas formas".
+   La primera vez que se abre pide la DIRECCIÓN: la misma que abren hoy en Chrome
+   (ej. http://192.168.0.10:8080). Se puede cambiar después desde el menú oculto.
+
+
+3) BLOQUEARLA - hay dos niveles
+
+   NIVEL 1 - "Fijada" (sin PC, en 2 minutos)
+     a. Ajustes -> Seguridad y privacidad -> Más ajustes de seguridad -> Fijar aplicaciones (o "Fijar ventanas"):
+        activarlo y dejar activado "Pedir PIN antes de desfijar". La tablet tiene que tener un PIN de bloqueo.
+     b. Tocá el botón Inicio: Android pregunta qué app usar como pantalla de inicio -> "Planta" -> "Siempre".
+     c. Al abrir Planta pregunta si la querés fijar -> aceptar.
+     Para salir hay que mantener Atrás + Recientes y poner el PIN de la tablet. Sirve, pero es menos firme.
+
+   NIVEL 2 - BLOQUEO TOTAL (recomendado: 10 minutos por tablet, con la PC)
+     No se ven las barras ni las notificaciones; Inicio y Recientes no hacen nada; al prender la tablet
+     arranca directo en Planta y sin pantalla de bloqueo. Solo se sale con el PIN del menú oculto.
+     Requisito: la tablet SIN cuentas (ni Google ni Samsung). Lo más fácil es hacerlo recién sacada de la
+     caja: en la configuración inicial conectá el wifi y salteá todas las cuentas. Si ya tiene cuentas,
+     sacalas en Ajustes -> Cuentas y copia de seguridad -> Administrar cuentas (o restablecé de fábrica).
+
+     a. En la tablet: Ajustes -> Acerca de la tablet -> Información de software -> tocá 7 veces
+        "Número de compilación". Volvé a Ajustes -> Opciones de desarrollador -> activá "Depuración USB".
+     b. En la PC: bajá "SDK Platform-Tools for Windows" de la página de Android (developer.android.com),
+        descomprimilo (ej. C:\platform-tools) y copiá ahí el APK con el nombre Planta-Kiosco.apk.
+     c. Conectá la tablet por USB. En la tablet aceptá "¿Permitir depuración USB?" (marcá "Permitir siempre").
+     d. En la PC abrí una consola en esa carpeta (en el Explorador escribí "cmd" en la barra de dirección) y:
+            adb install -r Planta-Kiosco.apk
+            adb shell dpm set-device-owner ar.serviplast.kiosco/.Admin
+        Tiene que decir "Success: Device owner set to package ar.serviplast.kiosco".
+        Si dice algo de "accounts" o "already provisioned": quedó alguna cuenta en la tablet (ver arriba).
+     e. Desenchufá, abrí Planta, poné la dirección, y listo. Podés desactivar la Depuración USB.
+
+     ACTUALIZAR la app: con la tablet por USB, "adb install -r Planta-Kiosco.apk" (no se pierde nada).
+     DESINSTALAR: menú oculto -> "Quitar el bloqueo total" y después se desinstala como cualquier app.
+
+
+4) MANTENIMIENTO
+   Menú oculto -> "Salir del modo kiosco": vuelven las barras y se puede usar la tablet normal (por ejemplo,
+   para conectar otro wifi). Para que vuelva a quedar bloqueada: menú oculto -> "Volver a bloquear",
+   o reiniciar la tablet.
+
+Con esto ya no hacen falta Fully Kiosk ni los "flags" de Chrome; si querés, en Chrome entrá a chrome://flags
+y tocá "Reset all".
